@@ -1,5 +1,5 @@
 def main():
-    print("Hello from fap!")
+    print("Hello from fap.dev!")
 
 
 if __name__ == "__main__":

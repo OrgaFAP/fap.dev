@@ -3,12 +3,11 @@ from fastapi.responses import FileResponse
 import ast
 import re
 import os
-import subprocess
 from datetime import date
-from website.api.data_api import Query_API
+from website.api.recent_data import API_RecentData
 
 app: FastAPI = FastAPI()
-ALL_DATABASES: list = ["Pornhub", "Xvideos", "Xhamster"]
+ALL_TABLES: list = ["pornhub", "xvideos", "xhamster"]
 _ANSI_RE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 
 
@@ -17,31 +16,27 @@ async def read_root():
     return {"Hello": "World"}
 
 
-@app.get("/data/by-date/")
+@app.get("/data/recent-data/")
 async def data_by_date(date_str: str = Query(..., alias="date")):
-    "Use for 5 days range data"
+    "Use for 4 days range data"
 
+    # Verify the user date
     try:
-        final_date = date.fromisoformat(date_str)
+        iso_date: date = date.fromisoformat(date_str)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid date")
 
-    result: subprocess.CompletedProcess = subprocess.run(
-        ["website/api/analyse_data.sh", str(final_date), f"{ALL_DATABASES[0]}2026"],
-        capture_output=True,
-        text=True,
-    )
-    result2: subprocess.CompletedProcess = subprocess.run(
-        ["website/api/analyse_data.sh", str(final_date), f"{ALL_DATABASES[1]}2026"],
-        capture_output=True,
-        text=True,
-    )
+    # Get Data pornhub
+    pornhub_obj: API_RecentData = API_RecentData(site="pornhub", iso_date=iso_date)
+    pornhub_most_tags = pornhub_obj.get_most_tags()
 
-    result3: subprocess.CompletedProcess = subprocess.run(
-        ["website/api/analyse_data.sh", str(final_date), f"{ALL_DATABASES[2]}2026"],
-        capture_output=True,
-        text=True,
-    )
+    # Get data xvideos
+    xvideos_obj: API_RecentData = API_RecentData(site="xvideos", iso_date=iso_date)
+    xvideos_most_tags = xvideos_obj.get_most_tags()
+
+    # Get data xhamster
+    xhamster_obj: API_RecentData = API_RecentData(site="xhamster", iso_date=iso_date)
+    xhamster_most_tags = xhamster_obj.get_most_tags()
 
     def parse_tags(stdout: str) -> dict:
         clean = _ANSI_RE.sub("", stdout).strip()
@@ -51,12 +46,11 @@ async def data_by_date(date_str: str = Query(..., alias="date")):
         except ValueError, SyntaxError:
             return {}
 
-    print(parse_tags(result.stdout))
     return {
         "databases": {
-            ALL_DATABASES[0]: parse_tags(result.stdout),
-            ALL_DATABASES[1]: parse_tags(result2.stdout),
-            ALL_DATABASES[2]: parse_tags(result3.stdout),
+            ALL_TABLES[0]: parse_tags(str(pornhub_most_tags)),
+            ALL_TABLES[1]: parse_tags(str(xvideos_most_tags)),
+            ALL_TABLES[2]: parse_tags(str(xhamster_most_tags)),
         }
     }
 
