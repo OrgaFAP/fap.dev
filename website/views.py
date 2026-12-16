@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import datetime
 from django.http import HttpResponse
 from django.shortcuts import render
 
@@ -16,8 +17,8 @@ def donate(request):
 
 
 def analysis(request):
-    today = date.today()
-    days = [today - timedelta(days=i) for i in range(5)]
+    yesterday: datetime.date = date.today() - timedelta(days=1)
+    days = [yesterday - timedelta(days=i) for i in range(5)]
     return render(request, "website/analysis.html", {"days": days})
 
 
