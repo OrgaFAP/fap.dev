@@ -391,7 +391,7 @@
                     </div>
                 </div>`;
 
-            fetch(`/api/data/by-date/?date=${isoDate}`)
+            fetch(`/api/data/recent-data/?date=${isoDate}`)
                 .then(r => r.json())
                 .then(data => {
                     const databases = data.databases || {};
